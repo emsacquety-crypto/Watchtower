@@ -50,9 +50,7 @@ Alerts should identify:
 
 ## Dashboard Data Requirements
 
-The following data is needed to populate the proposed dashboard.
-The exact API format and availability of each field will be
-confirmed with the backend implementation.
+**Subject to change
 
 | Dashboard Area | Information Needed | Purpose |
 |---|---|---|
