@@ -1,1 +1,18 @@
-# All telemetry collected 
+
+# All telemetry collected
+
+
+| Layer | Signal Name | Purpose |
+|---|---|---|
+| Edge Agent | Per-query confidence scores | taking the start scores for a baseline group |
+| Edge Agent | Response latency | Show fleet degradation |
+| Edge Agent | Input statistics used for drift indicators | Show connectivity problems |
+| Edge Agent | Thermals (device vitals) | collect temp of device |
+| Edge Agent | Power draw (device vitals) | collect how much battery is used |
+| Hub Aggregation Derived | Hub Aggregation Derived | computes fleet-level rollups |
+| Hub Aggregation Derived | Drift indicators against configurable baselines | computes drift indicators against configurable baselines |
+| Hub Aggregation Derived | Threshold-based alerts | computes threshold-based alerts |
+|---|---|---|
+| Hub Aggregation Derived | Fleet rollups (objectives scope restatement) | collect connectivity state |
+| Hub Aggregation Derived | Configurable drift indicators (alert rules) | collect connectivity state |
+| Hub Aggregation Derived | Alert rules | collect connectivity state |
