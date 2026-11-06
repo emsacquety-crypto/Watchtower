@@ -31,18 +31,24 @@ jobs:
               "$GRAFANA_URL/api/dashboards/uid/$uid" | jq '.dashboard' > "dashboards/${uid}.json"
           done
 
-      - name: Commit and Push changes
+        - name: Commit and Push changes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@://github.com"
-          git add dashboards/*.json
           
-          if ! git diff --cached --quiet; then
+          # Check if any json files were actually created
+          if ls dashboards/*.json 1> /dev/null 2>&1; then
+            git add dashboards/*.json
             git commit -m "Automated update of Grafana dashboards"
-            git push
+            git push "https://x-access-token:${GITHUB_TOKEN}@://github.com{{ github.repository }}.git" HEAD:main
           else
-            echo "No changes detected in dashboards."
+            echo "⚠️ WARNING: No dashboard JSON files were found in the folder!"
+            echo "This means the API request returned an empty list. Please check your Grafana API token permissions."
           fi
+
+
 
 
 
