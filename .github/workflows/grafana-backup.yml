@@ -1,0 +1,49 @@
+name: Auto Update Grafana Dashboards
+
+on:
+  schedule:
+    - cron: '0 * * * *' # Automatically runs every single hour
+  workflow_dispatch:   # Gives you a manual "Run now" button inside GitHub
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch Dashboards from Grafana
+        env:
+          GRAFANA_URL: ${{ secrets.GRAFANA_URL }}
+          GRAFANA_TOKEN: ${{ secrets.GRAFANA_TOKEN }}
+        run: |
+          mkdir -p dashboards
+          
+          # 1. Search for all dashboard UIDs in Grafana
+          dashboards=$(curl -s -H "Authorization: Bearer $GRAFANA_TOKEN" \
+            "$GRAFANA_URL/api/search?type=dash-db" | jq -r '.[].uid')
+          
+          # 2. Download the full JSON config for each dashboard
+          for uid in $dashboards; do
+            echo "Downloading dashboard: $uid"
+            curl -s -H "Authorization: Bearer $GRAFANA_TOKEN" \
+              "$GRAFANA_URL/api/dashboards/uid/$uid" | jq '.dashboard' > "dashboards/${uid}.json"
+          done
+
+      - name: Commit and Push changes
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@://github.com"
+          git add dashboards/*.json
+          
+          if ! git diff --cached --quiet; then
+            git commit -m "Automated update of Grafana dashboards"
+            git push
+          else
+            echo "No changes detected in dashboards."
+          fi
+
+
+
+
+
