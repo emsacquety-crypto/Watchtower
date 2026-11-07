@@ -14,41 +14,20 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          persist-credentials: true
 
       - name: Fetch Dashboards from Grafana
         env:
           GRAFANA_URL: ${{ secrets.GRAFANA_URL }}
           GRAFANA_TOKEN: ${{ secrets.GRAFANA_TOKEN }}
-          DASHBOARD_UID: "e28094" 
+          DASHBOARD_UID: e28094 
         run: |
           mkdir -p dashboards
-          echo "Downloading target dashboard: $DASHBOARD_UID"
-          
-          # Fetch the exact dashboard directly by its UID
+          echo "Downloading dashboard: $DASHBOARD_UID"
           curl -s -H "Authorization: Bearer $GRAFANA_TOKEN" \
             "$GRAFANA_URL/api/dashboards/uid/$DASHBOARD_UID" | jq '.dashboard' > "dashboards/dashboard.json"
-          
-          for uid in $dashboards; do
-            echo "Downloading dashboard: $uid"
-            curl -s -H "Authorization: Bearer $GRAFANA_TOKEN" \
-              "$GRAFANA_URL/api/dashboards/uid/$uid" | jq '.dashboard' > "dashboards/${uid}.json"
-          done
 
-      - name: Commit and Push changes
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@://github.com"
-          
-          if ls dashboards/*.json 1> /dev/null 2>&1; then
-            git add dashboards/*.json
-            git commit -m "Automated update of Grafana dashboards"
-            git push "https://x-access-token:${GITHUB_TOKEN}@://github.com{{ github.repository }}.git" HEAD:main
-          else
-            echo "⚠️ WARNING: No dashboard JSON files were found in the folder!"
-            echo "This means the API request returned an empty list. Please check your Grafana API token permissions."
-          fi
-
+      - name: Auto Push Changes to GitHub
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Automated update of Grafana dashboards"
+          file_pattern: "dashboards/*.json"
