@@ -21,10 +21,14 @@ jobs:
         env:
           GRAFANA_URL: ${{ secrets.GRAFANA_URL }}
           GRAFANA_TOKEN: ${{ secrets.GRAFANA_TOKEN }}
+          DASHBOARD_UID: "PASTE_YOUR_UID_HERE" # 💡 Put your copied string inside these quotes
         run: |
           mkdir -p dashboards
-          dashboards=$(curl -s -H "Authorization: Bearer $GRAFANA_TOKEN" \
-            "$GRAFANA_URL/api/search?type=dash-db" | jq -r '.[].uid')
+          echo "Downloading target dashboard: $DASHBOARD_UID"
+          
+          # Fetch the exact dashboard directly by its UID
+          curl -s -H "Authorization: Bearer $GRAFANA_TOKEN" \
+            "$GRAFANA_URL/api/dashboards/uid/$DASHBOARD_UID" | jq '.dashboard' > "dashboards/dashboard.json"
           
           for uid in $dashboards; do
             echo "Downloading dashboard: $uid"
