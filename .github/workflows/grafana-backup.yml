@@ -15,13 +15,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: 'Watchtower-helper-files' # 💡 Tells it to read from your helper branch
+          ref: 'Watchtower-helper-files'
 
       - name: Fetch Dashboards from Grafana
         env:
           GRAFANA_URL: ${{ secrets.GRAFANA_URL }}
           GRAFANA_TOKEN: ${{ secrets.GRAFANA_TOKEN }}
-          DASHBOARD_UID:"28894"
+          DASHBOARD_UID: "28894"
         run: |
           mkdir -p dashboards
           echo "Downloading dashboard: $DASHBOARD_UID"
@@ -33,5 +33,5 @@ jobs:
         with:
           commit_message: "Automated update of Grafana dashboards"
           file_pattern: "dashboards/*.json"
-          branch: "Watchtower-helper-files" # 💡 Forces the upload straight to your folder branch
+          branch: "Watchtower-helper-files"
 
