@@ -21,7 +21,7 @@ jobs:
         env:
           GRAFANA_URL: ${{ secrets.GRAFANA_URL }}
           GRAFANA_TOKEN: ${{ secrets.GRAFANA_TOKEN }}
-          DASHBOARD_UID: "PASTE_YOUR_UID_HERE" # 💡 Put your dashboard UID here
+          DASHBOARD_UID:"28894"
         run: |
           mkdir -p dashboards
           echo "Downloading dashboard: $DASHBOARD_UID"
