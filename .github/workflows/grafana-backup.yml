@@ -5,7 +5,6 @@ on:
     - cron: '0 * * * *'
   workflow_dispatch:
 
-# ⬇️ ADD THIS PERMISSIONS BLOCK HERE ⬇️
 permissions:
   contents: write
 
@@ -15,6 +14,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: true
 
       - name: Fetch Dashboards from Grafana
         env:
@@ -31,14 +32,13 @@ jobs:
               "$GRAFANA_URL/api/dashboards/uid/$uid" | jq '.dashboard' > "dashboards/${uid}.json"
           done
 
-        - name: Commit and Push changes
+      - name: Commit and Push changes
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@://github.com"
           
-          # Check if any json files were actually created
           if ls dashboards/*.json 1> /dev/null 2>&1; then
             git add dashboards/*.json
             git commit -m "Automated update of Grafana dashboards"
@@ -47,11 +47,4 @@ jobs:
             echo "⚠️ WARNING: No dashboard JSON files were found in the folder!"
             echo "This means the API request returned an empty list. Please check your Grafana API token permissions."
           fi
-
-
-
-
-
-
-
 
