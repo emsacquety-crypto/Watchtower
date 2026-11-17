@@ -34,8 +34,38 @@ write_api = influx.write_api(write_options=SYNCHRONOUS)
 NUMERIC_FIELDS = [
     "cpu_pct", "mem_pct", "temp_c", "power_w",
     "confidence", "true_accuracy", "input_mean", "latency_ms",
+    "confidence_accuracy_gap", "input_mean_shift", "model_health_warning",
 ]
-
+def calculate_model_health(r):
+    """
+    Calculate model health
+    confidence_accuracy_gap: Difference between model confidence and simulated true accuracy
+    input_mean_shift: Difference between current input mean and the baseline of 0.5
+    model_health_warning:
+        1 = warning condition detected
+        0 = no warning condition detected
+    """
+    confidence = r.get("confidence")
+    accuracy = r.get("true_accuracy")
+    input_mean = r.get("input_mean")
+    # Compare confidence against simulated true accuracy
+    if confidence is not None and accuracy is not None:
+        r["confidence_accuracy_gap"] = round(
+            float(confidence) - float(accuracy), 4)
+    # Compare input mean against the simulator baseline
+    if input_mean is not None:
+        r["input_mean_shift"] = round(
+            float(input_mean) - 0.5, 4)
+    # Check for model-health warning conditions
+    warning = False
+    gap = r.get("confidence_accuracy_gap")
+    drift = r.get("input_mean_shift")
+    if gap is not None and gap >= 0.10:
+        warning = True
+    if drift is not None and abs(drift) >= 0.10:
+        warning = True
+    r["model_health_warning"] = 1 if warning else 0
+    return r
 
 def on_connect(client, userdata, flags, reason_code, properties=None):
     print("[hub] connected to broker; subscribing to watchtower/telemetry/#", flush=True)
