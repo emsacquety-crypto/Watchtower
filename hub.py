@@ -1,0 +1,80 @@
+"""
+Watchtower hub / ingestion service.
+
+Subscribes to every node's telemetry topic and writes each reading into InfluxDB.
+
+Important detail for edge work: we timestamp each InfluxDB point with the
+reading's OWN `ts` field, not the time it arrived. So when a node flushes data
+it buffered while offline, those points land at their correct historical time
+and the gap in your charts fills back in. That is what "no data lost during
+outages" should look like.
+
+Where YOUR team plugs in real work: this is the natural home for fleet-level
+rollups, drift detection, and threshold alerts (your Week 6 items).
+"""
+
+import json
+import os
+import time
+
+import paho.mqtt.client as mqtt
+from influxdb_client import InfluxDBClient, Point
+from influxdb_client.client.write_api import SYNCHRONOUS
+
+MQTT_HOST = os.environ.get("MQTT_HOST", "localhost")
+MQTT_PORT = int(os.environ.get("MQTT_PORT", "1883"))
+INFLUX_URL = os.environ.get("INFLUX_URL", "http://localhost:8086")
+INFLUX_TOKEN = os.environ.get("INFLUX_TOKEN", "watchtower-dev-token")
+INFLUX_ORG = os.environ.get("INFLUX_ORG", "watchtower")
+INFLUX_BUCKET = os.environ.get("INFLUX_BUCKET", "telemetry")
+
+influx = InfluxDBClient(url=INFLUX_URL, token=INFLUX_TOKEN, org=INFLUX_ORG)
+write_api = influx.write_api(write_options=SYNCHRONOUS)
+
+NUMERIC_FIELDS = [
+    "cpu_pct", "mem_pct", "temp_c", "power_w",
+    "confidence", "true_accuracy", "input_mean", "latency_ms",
+]
+
+
+def on_connect(client, userdata, flags, reason_code, properties=None):
+    print("[hub] connected to broker; subscribing to watchtower/telemetry/#", flush=True)
+    client.subscribe("watchtower/telemetry/#")
+
+
+def on_message(client, userdata, msg):
+    try:
+        r = json.loads(msg.payload.decode())
+    except Exception as exc:
+        print(f"[hub] skipping bad payload: {exc}", flush=True)
+        return
+
+    point = Point("telemetry").tag("node_id", r.get("node_id", "unknown"))
+    for field in NUMERIC_FIELDS:
+        if field in r:
+            point = point.field(field, float(r[field]))
+
+    ts = r.get("ts")
+    if ts:
+        point = point.time(int(float(ts) * 1e9))   # nanoseconds
+
+    try:
+        write_api.write(bucket=INFLUX_BUCKET, record=point)
+        print(f"[hub] stored reading from {r.get('node_id')}", flush=True)
+    except Exception as exc:
+        print(f"[hub] write failed: {exc}", flush=True)
+
+
+client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="watchtower-hub")
+client.on_connect = on_connect
+client.on_message = on_message
+
+while True:
+    try:
+        client.connect(MQTT_HOST, MQTT_PORT, keepalive=30)
+        break
+    except Exception as exc:
+        print(f"[hub] broker not ready ({exc}); retrying...", flush=True)
+        time.sleep(2)
+
+client.loop_forever()
