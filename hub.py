@@ -75,21 +75,36 @@ def on_connect(client, userdata, flags, reason_code, properties=None):
 def on_message(client, userdata, msg):
     try:
         r = json.loads(msg.payload.decode())
-    except Exception as exc:
-        print(f"[hub] skipping bad payload: {exc}", flush=True)
-        return
 
-    point = Point("telemetry").tag("node_id", r.get("node_id", "unknown"))
-    for field in NUMERIC_FIELDS:
-        if field in r:
-            point = point.field(field, float(r[field]))
+        if not isinstance(r, dict):
+            print("[hub] skipping payload: expected a JSON object", flush=True)
+            return
 
-    ts = r.get("ts")
-    if ts:
-        point = point.time(int(float(ts) * 1e9))   # nanoseconds
+        if not r.get("node_id"):
+            print("[hub] skipping payload: missing node_id", flush=True)
+            return
 
-    try:
+        r = calculate_model_health(r)
+
+        point = Point("telemetry").tag("node_id", str(r["node_id"]))
+
+        for field in NUMERIC_FIELDS:
+            if field in r and r[field] is not None:
+                point = point.field(field, float(r[field]))
+
+        ts = r.get("ts")
+        if ts is not None:
+            point = point.time(int(float(ts) * 1e9))
+
+        # Store the individual telemetry reading first.
         write_api.write(bucket=INFLUX_BUCKET, record=point)
+
+        # Update this node's latest reading after successful storage.
+        latest_readings[str(r["node_id"])] = r
+
+        # Recalculate and store fleet-wide metrics.
+        calculate_fleet_rollup()
+
         print(
             f"[hub] stored reading from {r.get('node_id')} "
             f"| confidence={r.get('confidence')} "
@@ -97,14 +112,21 @@ def on_message(client, userdata, msg):
             f"| gap={r.get('confidence_accuracy_gap')} "
             f"| drift={r.get('input_mean_shift')} "
             f"| warning={r.get('model_health_warning')}",
-            flush=True)
+            flush=True,
+        )
+
         if r.get("model_health_warning") == 1:
             print(
                 f"[hub] WARNING: model health issue detected on "
                 f"{r.get('node_id')}",
-                flush=True)
+                flush=True,
+            )
+
+    except (ValueError, TypeError, KeyError) as exc:
+        print(f"[hub] invalid telemetry reading: {exc}", flush=True)
+
     except Exception as exc:
-        print(f"[hub] write failed: {exc}", flush=True)
+        print(f"[hub] message processing or InfluxDB write failed: {exc}", flush=True)
 
 
 client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="watchtower-hub")
