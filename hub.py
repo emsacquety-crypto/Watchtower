@@ -90,7 +90,19 @@ def on_message(client, userdata, msg):
 
     try:
         write_api.write(bucket=INFLUX_BUCKET, record=point)
-        print(f"[hub] stored reading from {r.get('node_id')}", flush=True)
+        print(
+            f"[hub] stored reading from {r.get('node_id')} "
+            f"| confidence={r.get('confidence')} "
+            f"| accuracy={r.get('true_accuracy')} "
+            f"| gap={r.get('confidence_accuracy_gap')} "
+            f"| drift={r.get('input_mean_shift')} "
+            f"| warning={r.get('model_health_warning')}",
+            flush=True)
+        if r.get("model_health_warning") == 1:
+            print(
+                f"[hub] WARNING: model health issue detected on "
+                f"{r.get('node_id')}",
+                flush=True)
     except Exception as exc:
         print(f"[hub] write failed: {exc}", flush=True)
 
