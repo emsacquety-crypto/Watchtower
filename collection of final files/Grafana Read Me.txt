@@ -1,0 +1,69 @@
+## Grafana Login and Dashboard Import Instructions
+
+### 1. Starting Watchtower
+
+Before accessing Grafana, make sure the Watchtower Docker containers are running.
+
+Open PowerShell in the project directory and run:
+
+```powershell
+docker compose up --build
+```
+
+Wait for the containers to finish starting.
+
+### 2. Signing Into Grafana
+
+1. Open a web browser.
+2. Navigate to:
+
+   `http://localhost:3000`
+
+3. Enter the default login credentials:
+
+   - **Username:** `admin`
+   - **Password:** `admin`
+
+4. If prompted to change the password, follow the on-screen instructions or select the option to skip changing it if available.
+
+### 3. Importing the Watchtower Dashboard
+
+If the Watchtower dashboard does not automatically appear in Grafana, it can be imported manually.
+
+1. Sign into Grafana.
+2. Navigate to **Dashboards** in the left-hand sidebar.
+3. Select **New** and then **Import**.
+4. Select **Upload dashboard JSON file**.
+5. Locate the provided Watchtower dashboard JSON file:
+
+   `watchtower-dashboard.json`
+
+6. Select the file and upload it.
+7. On the import configuration screen, select the existing InfluxDB data source.
+8. Select **Import** to finish.
+
+### 4. Verifying the Dashboard
+
+After importing, open the Watchtower Fleet Monitoring Dashboard.
+
+The dashboard should display the available telemetry and monitoring information, including:
+
+- Node status (Healthy, Degraded, or Offline).
+- Active warning nodes.
+- Active node connections.
+- Model confidence and accuracy.
+- Data drift.
+- CPU and memory utilization.
+- Node temperatures.
+- Latency.
+- Power consumption.
+
+Make sure the InfluxDB container is running and the Grafana data source is configured correctly if dashboard panels do not display data.
+
+### Important Notes
+
+- Grafana is accessible at `http://localhost:3000`.
+- Default login credentials are `admin` / `admin`.
+- The InfluxDB service must be running for dashboard telemetry to appear.
+- The dashboard JSON file is located in the project's Grafana provisioning dashboard directory.
+- The project uses Docker Compose to start and manage its services.
